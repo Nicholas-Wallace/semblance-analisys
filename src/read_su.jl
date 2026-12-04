@@ -1,3 +1,7 @@
+#####################################################
+## funções para auxiliar na leitura do arquivo .su ##
+#####################################################
+
 function read_su(path::AbstractString; endian=:big)
            T = endian === :big ? UInt8 : UInt8 # just marker; use ntoh/hton logic below
            open(path, "r") do io

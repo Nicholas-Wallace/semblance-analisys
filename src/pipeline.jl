@@ -1,17 +1,18 @@
-# pipeline for db_scan in a velan plot
+############################################
+### pipeline for db_scan in a velan plot ###
+############################################
 
+# Lendo o arquivo .su (saída do suvelan)
 data = read_su("data/vel_1000_mute.su")
 matrix = create_matrix(data)
+# aplicando os filtros de threashold e de tempo
 P = threshold_semblance(matrix, percentile=98, min_row=98, max_row=380)
 
 
-# aplicando o semblance
+# aplicando cluterização na matriz do semblance
 db = dbscan_semblance(P, 0.2, min_neighbors=5, min_cluster_size=2, normalize=true)
 db_w0 = dbscan_semblance(P, 0.2, min_neighbors=5, min_cluster_size=2, value_weight=0,normalize=true)
 db_nn = dbscan_semblance(P, 10, min_neighbors=5, min_cluster_size=5, normalize=false)
-
-# mostrando os resultados
-println("numero de clustes: $nclusters(db.result)")
 
 # coordenadas ajudstadas
 
@@ -22,7 +23,7 @@ x_start = 1400
 x_step = 25
 trace_x = x_start .+ (0:n_trace-1) .* x_step
 
-# para o db (normalizado e com peso 1 no valor do semblance)
+# plotando o semblance
 plot = heatmap(
            trace_x, time_s, matrix;
            title="Clusters Resultantes",
@@ -33,6 +34,7 @@ plot = heatmap(
            size=(600, 800)
        )
 
+# plotando os clusters separados por cores
 for (i, cluster) in enumerate(db.result.clusters)
            idx = vcat(cluster.core_indices, cluster.boundary_indices)
     
@@ -49,7 +51,7 @@ end
 
 savefig("presentation/figures/clusters.png")
 
-# get the maximum point in the cluster
+
 plot = plot = heatmap(
            trace_x, time_s, matrix;
            xlabel="Velocity (m/s)",
@@ -59,6 +61,8 @@ plot = plot = heatmap(
            size=(600, 800)
        )
 
+# o ponto a ser picado é o ponto de maior semblance no cluster
+# a função get_velocity_pick faz exatamente isso
 db_picks = get_velocity_picks(db)
 db_w0_picks = get_velocity_picks(db_w0)
 db_nn_picks = get_velocity_picks(db_nn)
@@ -69,6 +73,7 @@ results = (
     ("db_nn", db_nn, db_nn_picks),
 )
 
+# salvando os plots com os picks em cada teste
 for (name, result, picks) in results
     p = heatmap(
         trace_x, time_s, matrix;
